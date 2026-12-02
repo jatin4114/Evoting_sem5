@@ -1,39 +1,45 @@
-# Blockchain-Based-Voting-System sem 5 Project
+# Ballotchain: blockchain-based voting
 
-project was made while keeping in mind that it can be implemented in colleges and small scale elections to enhance trust and transparency and prevent vote tempering.
-it also implements hashing to save user created passwords to prevent organization level identity theft.
+**Every vote counted. Every vote verifiable.** Tamper-evident elections for colleges and small organisations: verified voters, ballots sealed into a hash-linked proof-of-work chain, and results anyone can audit.
 
-what to install before proceeding?
+This branch is a hosted-demo rebuild in Next.js. The ledger runs in the browser with Web Crypto SHA-256, so there's nothing to install (no Ganache, MySQL or Truffle).
 
-mysql, node, ts, ganache, solidity, truffle.
+## Features
 
-How to Run?
-Have an instance of Mqsql;
- and run the following commands; (NOTE: username and password for root user can be changed in ormconfig.json)
+- **Voters:** register with a student ID, wait for verification (the page updates live), then cast one ballot. You get a receipt with the receipt ID, block, hash and commitment.
+- **Officer:**
+  - verification queue (verify or reject)
+  - open, close or reopen the polls
+  - live turnout and a live tally (officer only)
+  - recent blocks
+- **Ledger:**
+  - each ballot is mined into a block (SHA-256 proof of work, difficulty `000`) that stores the previous block's hash
+  - one ballot per voter, enforced through a pseudonymous ballot commitment, `sha256(electionId:voterId)`
+- **Explorer:**
+  - inspect every block and its ballots
+  - **Verify integrity** re-hashes the whole chain
+  - **Tamper with a vote** edits a stored ballot without re-mining, exactly what someone editing a database would do; the next verification pinpoints the broken block
+- **Results:** hidden until the polls close so late voters aren't influenced, then counted directly from the chain.
+- **Live sync:** open the officer console and the ballot in two tabs; actions in one appear instantly in the other (BroadcastChannel and localStorage).
 
-1. create user bbvs@localhost identified with mysql_native_password by 'Password00$$' ;
+## Run locally
 
-2. grant all privileges on . to bbvs@localhost ;
+```bash
+npm install
+npm run dev               # http://localhost:3000
+npx tsx scripts/build-seed.ts   # optional: re-mine the seed chain (lib/seed-chain.json)
+```
 
-3. create database bbvs;
-   
-4.use bbvs;
+## Deploy
 
-(run an instance of ganache and connect this DAPP to the ganache to use the ethereum Testnet( for free block/transactions on Ether network)
-{how to connect:- 
+Import into Vercel (framework: Next.js) and deploy. No environment variables, no database.
 
-1. open ganache 
-2. create a new workspace , 
-3. Navigate to your backend folder of this repo and locate truffleconfig.json , select it and your are good to go.
-     }
+## Notes and honest limits
 
-//in backend folder run;
+- This is a single-browser demo ledger. A real election needs a shared network (the Solidity contract in [`legacy/backend/contracts/Election.sol`](legacy/backend/contracts/Election.sol) targets Ethereum) and real identity verification.
+- Ballot commitments are deterministic, so they're pseudonymous, not anonymous. Production would use blind signatures or zero-knowledge proofs.
+- The original contract had its `onlyAdmin` modifier commented out, so anyone could start or end an election. This rebuild enforces officer-only actions.
 
-5. truffle migrate
+## History
 
-6. truffle migrate --reset
-
-7. (check ReadMe of backend folder{intresting things there (important to run the project successfully)
-
-(now start your backend node index.js and npm start in frontend dir in terminal)
-create and contest elections and let your vote speak for you.
+The original project ([`legacy/`](legacy/)) used Solidity + Truffle on Ganache for votes, an Express + TypeORM API on MySQL for voter accounts (bcrypt + JWT cookies) and a React frontend.
